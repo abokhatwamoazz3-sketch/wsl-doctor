@@ -1,0 +1,37 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  windows-powershell-5:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run tests (Windows PowerShell 5.1)
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1
+
+  powershell-7:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run tests (PowerShell 7)
+        shell: pwsh
+        run: pwsh -NoProfile -File tests/Run-Tests.ps1
+
+  scan-smoke-test:
+    # Runs the real scan (read-only) on a real Windows machine. It must pass
+    # whether or not WSL is installed there.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan a real Windows (changes nothing)
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File wsldoc.ps1 scan
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
